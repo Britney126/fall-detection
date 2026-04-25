@@ -1,0 +1,25 @@
+{
+  "sms": {
+    "enabled": false,
+    "api_key": "",
+    "api_secret": "",
+    "sender": "",
+    "recipients": []
+  },
+  "wechat": {
+    "enabled": false,
+    "app_id": "",
+    "app_secret": "",
+    "template_id": "",
+    "users": []
+  },
+  "email": {
+    "enabled": false,
+    "smtp_server": "",
+    "smtp_port": 587,
+    "username": "",
+    "password": "",
+    "sender": "",
+    "recipients": []
+  }
+}

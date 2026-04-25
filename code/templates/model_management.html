@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}模型管理{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">跌倒检测模型管理</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <h5>模型状态:</h5>
+                        <p>
+                            <strong>当前模型:</strong> 
+                            {% if model_exists %}
+                                <span class="badge bg-success">已加载</span>
+                                <small class="text-muted">{{ model_path }}</small>
+                            {% else %}
+                                <span class="badge bg-warning">未加载</span>
+                                <small class="text-muted">使用模拟检测</small>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">准备训练数据</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form action="{{ url_for('monitor.prepare_data') }}" method="post" enctype="multipart/form-data">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="mb-3">
+                                            <label for="data_dir" class="form-label">数据目录</label>
+                                            <input type="text" class="form-control" id="data_dir" name="data_dir" value="data" required>
+                                            <div class="form-text">包含图像和XML标注文件的目录</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="output_dir" class="form-label">输出目录</label>
+                                            <input type="text" class="form-control" id="output_dir" name="output_dir" value="yolo_dataset" required>
+                                            <div class="form-text">YOLO格式数据集的保存位置</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="split_ratio" class="form-label">训练集比例</label>
+                                            <input type="range" class="form-range" min="0.5" max="0.9" step="0.05" id="split_ratio" name="split_ratio" value="0.8">
+                                            <div class="d-flex justify-content-between">
+                                                <span>50%</span>
+                                                <span id="split_ratio_value">80%</span>
+                                                <span>90%</span>
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-sync-alt me-1"></i> 准备数据
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="mb-0">训练模型</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form action="{{ url_for('monitor.train_model') }}" method="post">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="mb-3">
+                                            <label for="data_yaml" class="form-label">数据配置文件</label>
+                                            <input type="text" class="form-control" id="data_yaml" name="data_yaml" 
+                                                value="{% if data_yaml %}{{ data_yaml }}{% else %}yolo_dataset/data.yaml{% endif %}" required>
+                                            <div class="form-text">YOLO数据集的YAML配置文件路径</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="epochs" class="form-label">训练轮数 (Epochs)</label>
+                                            <input type="number" class="form-control" id="epochs" name="epochs" value="10" required>
+                                            <div class="form-text">训练的总轮数</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="batch_size" class="form-label">批次大小 (Batch Size)</label>
+                                            <input type="number" class="form-control" id="batch_size" name="batch_size" min="1" max="32" value="16" required>
+                                            <div class="form-text">每批次处理的样本数，根据GPU内存调整</div>
+                                        </div>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-play me-1"></i> 开始训练
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">训练日志</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="log" class="form-label">最新日志</label>
+                                <textarea class="form-control" id="log" rows="10" readonly>{{ log }}</textarea>
+                            </div>
+                            
+                            {% if training_status %}
+                                <div class="alert alert-{% if training_status == 'running' %}primary{% elif training_status == 'success' %}success{% else %}danger{% endif %}">
+                                    <strong>状态:</strong> 
+                                    {% if training_status == 'running' %}
+                                        训练中...
+                                    {% elif training_status == 'success' %}
+                                        训练完成
+                                    {% else %}
+                                        训练失败
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer text-end">
+                    <a href="{{ url_for('monitor.dashboard') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> 返回监控
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 实时更新分割比例显示
+    document.getElementById('split_ratio').addEventListener('input', function() {
+        document.getElementById('split_ratio_value').textContent = 
+            Math.round(this.value * 100) + '%';
+    });
+</script>
+{% endblock %} 

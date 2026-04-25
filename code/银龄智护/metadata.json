@@ -1,0 +1,6 @@
+{
+  "name": "银龄智护",
+  "description": "基于多模态大模型的居家安全监测与健康关怀全场景服务系统",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}

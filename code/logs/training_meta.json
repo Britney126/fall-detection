@@ -1,0 +1,6 @@
+{
+  "data_yaml": "F:\\old_nopackge\\yolo_dataset\\data.yaml",
+  "epochs": 3,
+  "batch_size": 4,
+  "started_at": "2026-04-06T00:33:23"
+}
